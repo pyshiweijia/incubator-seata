@@ -18,13 +18,18 @@ package org.apache.seata.common.util;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.SocketAddress;
 import java.net.UnknownHostException;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -425,5 +430,26 @@ public class NetUtilTest {
         assertThat(NetUtil.getIgnoredInterfacesLocalAddress(new String[] {".*"}))
                 .isNull();
         assertThat(NetUtil.getLocalAddress()).isSameAs(defaultAddress);
+    }
+
+    @Test
+    public void testPreferredNetworksLookupDoesNotUseDefaultAddressCache() throws Exception {
+        assertThat(NetUtil.getLocalAddress()).isNotNull();
+
+        InetAddress firstAddress = InetAddress.getByName("192.0.2.1");
+        InetAddress preferredAddress = InetAddress.getByName("198.51.100.2");
+        NetworkInterface networkInterface = Mockito.mock(NetworkInterface.class);
+        Mockito.when(networkInterface.isUp()).thenReturn(true);
+        Mockito.when(networkInterface.getDisplayName()).thenReturn("test0");
+        Mockito.when(networkInterface.getInetAddresses())
+                .thenReturn(Collections.enumeration(Arrays.asList(firstAddress, preferredAddress)));
+
+        try (MockedStatic<NetworkInterface> mockedNetworkInterface = Mockito.mockStatic(NetworkInterface.class)) {
+            mockedNetworkInterface
+                    .when(NetworkInterface::getNetworkInterfaces)
+                    .thenReturn(Collections.enumeration(Collections.singletonList(networkInterface)));
+
+            assertThat(NetUtil.getLocalAddress("198.51.100.")).isSameAs(preferredAddress);
+        }
     }
 }
