@@ -265,11 +265,15 @@ public class NetUtil {
      */
     public static InetAddress getIgnoredInterfacesLocalAddress(
             String[] ignoredInterfaces, String... preferredNetworks) {
-        if (LOCAL_ADDRESS != null) {
+        boolean useDefaultCache =
+                (ignoredInterfaces == null || ignoredInterfaces.length == 0) && preferredNetworks.length == 0;
+        if (useDefaultCache && LOCAL_ADDRESS != null) {
             return LOCAL_ADDRESS;
         }
         InetAddress localAddress = getLocalAddress0(ignoredInterfaces, preferredNetworks);
-        LOCAL_ADDRESS = localAddress;
+        if (useDefaultCache) {
+            LOCAL_ADDRESS = localAddress;
+        }
         return localAddress;
     }
 

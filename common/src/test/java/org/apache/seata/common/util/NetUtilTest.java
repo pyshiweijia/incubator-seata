@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.UnknownHostException;
@@ -414,5 +415,15 @@ public class NetUtilTest {
         String[] preferredNetworks = new String[] {"192.168.*", "10.*"};
         assertThat(NetUtil.getIgnoredInterfacesLocalAddress(ignoredInterfaces, preferredNetworks))
                 .isNotNull();
+    }
+
+    @Test
+    public void testConfiguredLookupDoesNotUseOrReplaceDefaultAddressCache() {
+        InetAddress defaultAddress = NetUtil.getLocalAddress();
+        assertThat(defaultAddress).isNotNull();
+
+        assertThat(NetUtil.getIgnoredInterfacesLocalAddress(new String[] {".*"}))
+                .isNull();
+        assertThat(NetUtil.getLocalAddress()).isSameAs(defaultAddress);
     }
 }
